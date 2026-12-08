@@ -1,0 +1,19 @@
+name: static_weight_frontier
+base:
+  algo: gdpo
+  model: deepseek-ai/DeepSeek-R1-Distill-Qwen-7B
+  objectives: [correctness, length]
+  length_min: 1024
+  length_max: 2048
+  name_keys: [algo, weights, weight_schedule, seed]
+grid:
+  seed: [43, 44, 45]
+runs:
+  - {weights: {length: 0.3}}
+  - {weights: {length: 0.15}}
+  - {weight_schedule: "length:0.55:30:0.25", seed: 43}
+eval:
+  data_dir: data/matheval
+  benchmarks: [aime24, amc23, math500, minerva]
+  max_tokens: 4096
+  n_samples: 1

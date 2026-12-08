@@ -1,0 +1,20 @@
+name: unattainable_bound
+base:
+  algo: samrpo
+  gamma: 0.75
+  model: deepseek-ai/DeepSeek-R1-Distill-Qwen-7B
+  objectives: [correctness, length]
+  length_min: 1024
+  length_max: 2048
+  bounds: {length: 1.25}
+  name_keys: [algo, gamma, bounds, rmax, seed]
+grid:
+  seed: [43, 44]
+runs:
+  - {rmax: nominal}
+  - {rmax: batch}
+eval:
+  data_dir: data/matheval
+  benchmarks: [aime24, amc23, math500, minerva]
+  max_tokens: 4096
+  n_samples: 1

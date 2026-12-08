@@ -1,0 +1,28 @@
+name: figure4_corrupted_length
+base:
+  model: Qwen/Qwen2.5-3B-Instruct
+  objectives: [correctness, length]
+  length_min: 1000
+  length_max: 4000
+  name_keys: [algo, gamma, length_noise_p, seed]
+runs:
+  - {algo: gdpo, length_noise_p: 0.0, seed: 43}
+  - {algo: gdpo, length_noise_p: 0.1, seed: 43}
+  - {algo: gdpo, length_noise_p: 0.0, seed: 44}
+  - {algo: gdpo, length_noise_p: 0.3, seed: 44}
+  - {algo: saw, length_noise_p: 0.0, seed: 43}
+  - {algo: saw, length_noise_p: 0.1, seed: 43}
+  - {algo: saw, length_noise_p: 0.0, seed: 44}
+  - {algo: saw, length_noise_p: 0.3, seed: 44}
+  - {algo: dvao, length_noise_p: 0.0, seed: 43}
+  - {algo: dvao, length_noise_p: 0.1, seed: 43}
+  - {algo: dvao, length_noise_p: 0.0, seed: 44}
+  - {algo: dvao, length_noise_p: 0.3, seed: 44}
+  - {algo: samrpo, gamma: 0.25, length_noise_p: 0.0, seed: 43}
+  - {algo: samrpo, gamma: 0.25, length_noise_p: 0.1, seed: 43}
+  - {algo: samrpo, gamma: 0.25, length_noise_p: 0.0, seed: 44}
+  - {algo: samrpo, gamma: 0.25, length_noise_p: 0.3, seed: 44}
+  - {algo: samrpo, gamma: 0.75, length_noise_p: 0.0, seed: 43}
+  - {algo: samrpo, gamma: 0.75, length_noise_p: 0.1, seed: 43}
+  - {algo: samrpo, gamma: 0.75, length_noise_p: 0.0, seed: 44}
+  - {algo: samrpo, gamma: 0.75, length_noise_p: 0.3, seed: 44}

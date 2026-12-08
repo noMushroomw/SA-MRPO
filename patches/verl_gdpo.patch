@@ -1,0 +1,82 @@
+diff --git a/verl-GDPO/verl/trainer/config/ppo_trainer.yaml b/verl-GDPO/verl/trainer/config/ppo_trainer.yaml
+--- a/verl-GDPO/verl/trainer/config/ppo_trainer.yaml
++++ b/verl-GDPO/verl/trainer/config/ppo_trainer.yaml
+@@ -11,0 +12 @@ data:
++  shuffle_seed: 42
+@@ -145,0 +147,11 @@ algorithm:
++  reward_dims: null
++  samrpo_gamma: 0.75
++  samrpo_rmax: nominal
++  gdpo_weight_schedule: null
++  focal_gamma: 2.0
++  focal_temperature: 1.4
++  focal_eps: 0.01
++  saw_eps: 1.0e-8
++  dvao_eps: 1.0e-6
++  gd2po_tau: 0.8
++  gd2po_eps: 1.0e-8
+diff --git a/verl-GDPO/verl/trainer/main_ppo.py b/verl-GDPO/verl/trainer/main_ppo.py
+--- a/verl-GDPO/verl/trainer/main_ppo.py
++++ b/verl-GDPO/verl/trainer/main_ppo.py
+@@ -17,0 +18,2 @@ Note that we don't combine the main with ray_trainer as ray_trainer is used by o
++import os
++
+@@ -19,0 +22 @@ from verl import DataProto
++from samrpo import rewards as samrpo_reward
+@@ -34,0 +38,2 @@ def _select_rm_score_fn(data_source):
++    elif "deepscaler" in data_source.lower():
++        return samrpo_reward.compute_score
+@@ -85 +90 @@ class RewardManager():
+-            score, fomrat_score, correctness_score, length_score = compute_score_fn(solution_str=sequences_str, ground_truth=ground_truth, step=step)
++            score, fomrat_score, correctness_score, length_score = compute_score_fn(solution_str=sequences_str, ground_truth=ground_truth, step=step, response_length=int(valid_response_length))
+@@ -111 +116 @@ def main(config):
+-        ray.init(runtime_env={'env_vars': {'TOKENIZERS_PARALLELISM': 'true', 'NCCL_DEBUG': 'WARN', 'EXPERIMENT_NAME': config.trainer.experiment_name}})
++        ray.init(runtime_env={'env_vars': {'TOKENIZERS_PARALLELISM': 'true', 'NCCL_DEBUG': 'WARN', 'EXPERIMENT_NAME': config.trainer.experiment_name, **{k: v for k, v in os.environ.items() if k.startswith('SAMRPO_') or k == 'PYTORCH_CUDA_ALLOC_CONF'}}})
+diff --git a/verl-GDPO/verl/trainer/ppo/core_algos.py b/verl-GDPO/verl/trainer/ppo/core_algos.py
+--- a/verl-GDPO/verl/trainer/ppo/core_algos.py
++++ b/verl-GDPO/verl/trainer/ppo/core_algos.py
+@@ -148 +148 @@ def compute_grpo_outcome_advantage(token_level_rewards: torch.Tensor,
+-                id2std[idx] = torch.std(torch.tensor([id2score[idx]]))
++                id2std[idx] = torch.std(torch.tensor([id2score[idx]]), correction=0)
+diff --git a/verl-GDPO/verl/trainer/ppo/ray_trainer.py b/verl-GDPO/verl/trainer/ppo/ray_trainer.py
+--- a/verl-GDPO/verl/trainer/ppo/ray_trainer.py
++++ b/verl-GDPO/verl/trainer/ppo/ray_trainer.py
+@@ -95,0 +96 @@ from verl.utils.torch_functional import masked_mean, masked_whiten
++from samrpo import advantages as samrpo_advantage
+@@ -131 +132 @@ def apply_kl_penalty(data: DataProto, kl_ctrl: core_algos.AdaptiveKLController,
+-def compute_advantage(data: DataProto, adv_estimator, gamma=1.0, lam=1.0, num_repeat=1):
++def compute_advantage(data: DataProto, adv_estimator, gamma=1.0, lam=1.0, num_repeat=1, algo_config=None, global_step=0):
+@@ -174,0 +176,12 @@ def compute_advantage(data: DataProto, adv_estimator, gamma=1.0, lam=1.0, num_re
++    elif adv_estimator in samrpo_advantage.ESTIMATORS:
++        responses = data.batch['responses']
++        response_mask = data.batch['attention_mask'][:, -responses.size(-1):]
++        scores = {k: data.batch[f'token_level_scores_{k}'] for k in algo_config.reward_dims}
++        advantages, diagnostics = samrpo_advantage.compute(adv_estimator, scores, response_mask,
++                                                           data.non_tensor_batch['uid'], algo_config,
++                                                           step=global_step)
++        data.batch['advantages'] = advantages
++        data.batch['returns'] = advantages
++        for key, value in diagnostics.items():
++            data.batch[f'{adv_estimator}/{key}'] = value.detach().expand(data.batch.batch_size[0])
++
+@@ -343,0 +357,3 @@ def compute_data_metrics(batch, use_critic=True):
++    for key, value in batch.batch.items():
++        if key.startswith(tuple(f'{e}/' for e in samrpo_advantage.ESTIMATORS)):
++            metrics[key] = torch.mean(value.float()).detach().item()
+@@ -440,0 +457,2 @@ class RayPPOTrainer(object):
++        generator = torch.Generator()
++        generator.manual_seed(int(self.config.data.get('shuffle_seed', 42)))
+@@ -445 +463,2 @@ class RayPPOTrainer(object):
+-                                           collate_fn=collate_fn)
++                                           collate_fn=collate_fn,
++                                           generator=generator)
+@@ -584,0 +604,2 @@ class RayPPOTrainer(object):
++        elif self.config.algorithm.adv_estimator in samrpo_advantage.ESTIMATORS:
++            self.use_critic = False
+@@ -766 +787,3 @@ class RayPPOTrainer(object):
+-                                                  num_repeat=self.config.actor_rollout_ref.rollout.n)
++                                                  num_repeat=self.config.actor_rollout_ref.rollout.n,
++                                                  algo_config=self.config.algorithm,
++                                                  global_step=self.global_steps)
+@@ -810,0 +834 @@ class RayPPOTrainer(object):
++                    self._save_checkpoint()

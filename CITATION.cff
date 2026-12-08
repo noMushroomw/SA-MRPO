@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "Learn What's Left, Not What's Mastered: Saturation-Aware Advantage Reweighting for Multi-Reward Policy Optimization"
+authors:
+  - name: Anonymous
+license: Apache-2.0
+preferred-citation:
+  type: article
+  title: "Learn What's Left, Not What's Mastered: Saturation-Aware Advantage Reweighting for Multi-Reward Policy Optimization"
+  authors:
+    - name: Anonymous
+  year: 2027

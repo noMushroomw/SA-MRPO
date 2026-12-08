@@ -1,0 +1,43 @@
+name: table6_adaptive
+base:
+  model: deepseek-ai/DeepSeek-R1-Distill-Qwen-7B
+  objectives: [correctness, length]
+  length_min: 1024
+  length_max: 2048
+  name_keys: [algo, gamma, seed]
+runs:
+  - {algo: grpo, seed: 43}
+  - {algo: grpo, seed: 44, ppo_max_tokens: 16384}
+  - {algo: grpo, seed: 45, ppo_max_tokens: 16384}
+  - {algo: gdpo, seed: 43, ppo_max_tokens: 16384}
+  - {algo: gdpo, seed: 44, ppo_max_tokens: 16384}
+  - {algo: gdpo, seed: 45}
+  - {algo: gd2po_hard, seed: 43, ppo_max_tokens: 16384}
+  - {algo: gd2po_hard, seed: 44}
+  - {algo: gd2po_hard, seed: 45}
+  - {algo: dvao, seed: 43}
+  - {algo: dvao, seed: 44}
+  - {algo: dvao, seed: 45}
+  - {algo: focal, seed: 43, ppo_max_tokens: 16384}
+  - {algo: focal, seed: 44, ppo_max_tokens: 16384}
+  - {algo: focal, seed: 45}
+  - {algo: saw, seed: 43, ppo_max_tokens: 16384}
+  - {algo: saw, seed: 44, ppo_max_tokens: 16384}
+  - {algo: saw, seed: 45}
+  - {algo: samrpo, gamma: 0.25, seed: 43}
+  - {algo: samrpo, gamma: 0.25, seed: 44, ppo_max_tokens: 16384}
+  - {algo: samrpo, gamma: 0.25, seed: 45}
+  - {algo: samrpo, gamma: 0.5, seed: 43}
+  - {algo: samrpo, gamma: 0.5, seed: 44}
+  - {algo: samrpo, gamma: 0.5, seed: 45}
+  - {algo: samrpo, gamma: 0.75, seed: 43, ppo_max_tokens: 16384}
+  - {algo: samrpo, gamma: 0.75, seed: 44, ppo_max_tokens: 16384}
+  - {algo: samrpo, gamma: 0.75, seed: 45, ppo_max_tokens: 16384}
+  - {algo: samrpo, gamma: 1.0, seed: 43}
+  - {algo: samrpo, gamma: 1.0, seed: 44}
+  - {algo: samrpo, gamma: 1.0, seed: 45}
+eval:
+  data_dir: data/matheval
+  benchmarks: [aime24, amc23, math500, minerva]
+  max_tokens: 4096
+  n_samples: 1
